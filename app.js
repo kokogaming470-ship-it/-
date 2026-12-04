@@ -4,11 +4,35 @@
 'use strict';
 const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjVjZmYiLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzRmN2JmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzIyZDNlZSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJoIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4zNSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMjAiIGZpbGw9IiMwYjBkMWEiLz48cGF0aCBkPSJNMjU2IDcwYy0xMDIgMC0xODQgNzYtMTg0IDE3MCAwIDUyIDI1IDk4IDY1IDEyOS0zIDI5LTE0IDUyLTMwIDcwIDQwLTMgNzItMTcgOTYtMzYgMTcgNSAzNSA3IDUzIDcgMTAyIDAgMTg0LTc2IDE4NC0xNzBTMzU4IDcwIDI1NiA3MHoiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMjU2IDcwYy0xMDIgMC0xODQgNzYtMTg0IDE3MCAwIDIwIDQgMzkgMTEgNTYgNDAtMzAgMTIwLTQ4IDIxMC00MCA2MCA1IDExMCAyMCAxNDcgNDAgMy0xOCAwLTM3LTgtNTZDNDAwIDExMCAzMzIgNzAgMjU2IDcweiIgZmlsbD0idXJsKCNoKSIvPjxjaXJjbGUgY3g9IjE3OCIgY3k9IjI0MCIgcj0iMjIiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNDAiIHI9IjIyIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMzM0IiBjeT0iMjQwIiByPSIyMiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=';
   const $app = document.getElementById('app'); { const f = document.getElementById('fail'); if (f) f.remove(); }
-const cfg = window.LAMMA_CONFIG || {};
+const cfg0 = window.LAMMA_CONFIG || {};
+const APP_NAME = String(cfg0.APP_NAME || 'ونس').trim();
+function normCfg(c) {
+  const strip = v => String(v || '').trim().replace(/^["'`]+|["'`,;]+$/g, '').trim();
+  let url = strip(c.SUPABASE_URL), key = strip(c.SUPABASE_ANON_KEY), problem = null;
+  const dash = url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]{15,25})/i);
+  if (dash) url = 'https://' + dash[1].toLowerCase() + '.supabase.co';
+  else if (/^[a-z0-9]{15,25}$/i.test(url)) url = 'https://' + url.toLowerCase() + '.supabase.co';
+  else if (url) {
+    try { const u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url);
+      if (/^[a-z0-9]{15,25}\.supabase\.co$/i.test(u.hostname)) url = 'https://' + u.hostname.toLowerCase();
+      else problem = 'SUPABASE_URL لازم يبقى شكله https://xxxxxxxx.supabase.co (من Project Settings > API > Project URL)'; }
+    catch (_) { problem = 'SUPABASE_URL مش رابط صحيح'; }
+  }
+  if (key) {
+    if (/^sb_secret_/.test(key)) problem = 'ده Secret key وده سري! استخدم الـ anon / publishable key بس';
+    else if (key.split('.').length === 3) {
+      try { const pl = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); if (pl.role === 'service_role') problem = 'ده service_role key وده سري جدا! استخدم الـ anon public key بس'; } catch (_) {}
+    } else if (!/^sb_publishable_/.test(key)) problem = problem || 'الـ anon key شكله غلط: لازم يبدأ بـ eyJ أو sb_publishable_';
+  }
+  return { url, key, problem };
+}
+const nc = normCfg(cfg0);
+const cfg = { SUPABASE_URL: nc.url, SUPABASE_ANON_KEY: nc.key };
 const COLORS = ['#7c5cff','#4f7bff','#22d3ee','#2ee59d','#ffb020','#ff6b6b','#ff4d9d','#a3e635'];
 const DOMAIN = '@lamma.app';
 const RING_SECONDS = 60;
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] };
+function tune(d) { return { type: d.type, sdp: d.sdp.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g, (m, pt, r) => /maxaveragebitrate/.test(r) ? m : `a=fmtp:${pt} ${r};maxaveragebitrate=64000;stereo=0`) }; }
 
 // ---------- helpers ----------
 function el(tag, props = {}, ...kids) {
@@ -58,19 +82,19 @@ function confirmBox(text, okLabel) {
 }
 
 // ---------- splash ----------
-const NAME = 'لمّة';
+const NAME = APP_NAME;
+document.title = NAME;
 (function splash() {
-  const s = document.getElementById('sname');
-  s.append(el('span', { style: 'animation-delay:1s' }, NAME));
-  setTimeout(() => { const sp = document.getElementById('splash'); sp.classList.add('out'); setTimeout(() => sp.remove(), 800); }, 5600);
+  const s = document.getElementById('sname'); if (s) s.append(NAME);
+  setTimeout(() => { const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('out'); setTimeout(() => sp.remove(), 900); }, 5600);
 })();
 
 // ---------- setup screen ----------
-if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || nc.problem) {
   $app.append(el('div', { class: 'auth' }, el('div', { class: 'panel' },
     el('img', { class: 'lg', src: LOGO, alt: '' }),
-    el('h1', {}, 'لمّة'),
-    el('p', { class: 'sub' }, 'الموقع شغال، ناقص ربطه بقاعدة البيانات. افتح ملف config.js وحط بيانات Supabase (الخطوات في ملف الشرح).'))));
+    el('h1', {}, NAME),
+    el('p', { class: 'sub' }, nc.problem ? 'مشكلة في config.js: ' + nc.problem : 'الموقع شغال، ناقص ربطه بقاعدة البيانات. افتح ملف config.js وحط بيانات Supabase (الخطوات في ملف الشرح).'))));
   return;
 }
 
@@ -128,7 +152,7 @@ function authView() {
     [u, p, dn].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
     root.append(el('div', { class: 'panel' },
       el('img', { class: 'lg', src: LOGO, alt: '' }),
-      el('h1', {}, 'لمّة'),
+      el('h1', {}, NAME),
       el('p', { class: 'sub' }, mode === 'login' ? 'ادخل بحسابك' : 'اعمل حسابك في ثواني'),
       el('label', {}, 'اسم المستخدم'), u,
       mode === 'signup' ? [el('label', {}, 'الاسم'), dn, el('label', {}, 'لونك'),
@@ -149,8 +173,8 @@ async function loadProfiles(ids) {
 }
 async function loadConvs() {
   const { data: cs } = await sb.from('conversations').select('id,is_group,name,created_by,created_at');
-  const { data: ms } = await sb.from('members').select('conversation_id,user_id,muted');
-  const { data: last } = await sb.from('messages').select('id,conversation_id,sender_id,body,created_at').order('created_at', { ascending: false }).limit(400);
+  const { data: ms } = await sb.from('members').select('conversation_id,user_id,muted,muted_until');
+  const { data: last } = await sb.from('messages').select('id,conversation_id,sender_id,body,created_at,kind,file_path,file_name').order('created_at', { ascending: false }).limit(400);
   await loadProfiles([...new Set((ms || []).map(m => m.user_id).concat((last || []).map(m => m.sender_id)))]);
   convs = (cs || []).map(c => ({ ...c, members: (ms || []).filter(m => m.conversation_id === c.id), last: (last || []).find(m => m.conversation_id === c.id) }));
   convs.sort((a, b) => new Date((b.last || b).created_at) - new Date((a.last || a).created_at));
@@ -159,7 +183,18 @@ async function loadConvs() {
 const conv = id => convs.find(c => c.id === id);
 const other = c => profiles[(c.members.find(m => m.user_id !== me.id) || {}).user_id];
 const convName = c => c.is_group ? (c.name || 'جروب') : ((other(c) || {}).display_name || 'مستخدم');
-const isMuted = c => !!(c.members.find(m => m.user_id === me.id) || {}).muted;
+const isMuted = c => { const m = c.members.find(x => x.user_id === me.id) || {}; return !!m.muted || !!(m.muted_until && new Date(m.muted_until) > new Date()); };
+async function setMute(ids, ms) {   // ms: null = unmute, 0 = until I turn it on, number = duration
+  const patch = ms === null ? { muted: false, muted_until: null } : ms === 0 ? { muted: true, muted_until: null } : { muted: false, muted_until: new Date(Date.now() + ms).toISOString() };
+  const { data, error } = await sb.from('members').update(patch).eq('user_id', me.id).in('conversation_id', ids).select('conversation_id');
+  if (error || !data || !data.length) { toast('الكتم ما اشتغلش، شغّل supabase-update-v4.sql في Supabase'); return false; }
+  await loadConvs(); renderSide(); renderMain(); toast(ms === null ? 'اتفتح الصوت' : 'اتكتم'); return true;
+}
+function muteSheet(ids, muted) {
+  const m = sheet([el('h3', {}, 'كتم الإشعارات والمكالمات'),
+    ...[['ساعة', 3600e3], ['8 ساعات', 8 * 3600e3], ['يوم', 24 * 3600e3], ['لحد ما أفتحه', 0]].map(([t, ms]) => el('button', { class: 'btn sec', onclick: async () => { m.remove(); await setMute(ids, ms); } }, '🔕 ' + t)),
+    muted ? el('button', { class: 'btn', onclick: async () => { m.remove(); await setMute(ids, null); } }, '🔔 إلغاء الكتم') : null]);
+}
 
 // ---------- main UI ----------
 function shell() {
@@ -181,7 +216,7 @@ function renderSide() {
       selectMode ? el('div', { class: 'chk' + (selected.has(c.id) ? ' on' : '') }, selected.has(c.id) ? '✓' : '') : null,
       c.is_group ? groupAvatar() : avatarDot(other(c)),
       el('div', { class: 'mid' }, el('b', {}, convName(c), isMuted(c) ? el('span', { class: 'mute' }, '🔕') : null),
-        el('small', gActiveCount(c.id) ? { style: 'color:var(--grn)' } : {}, gActiveCount(c.id) ? `📞 مكالمة شغالة (${gActiveCount(c.id)})` : c.last ? (c.last.sender_id === me.id ? 'أنت: ' : (c.is_group && profiles[c.last.sender_id] ? profiles[c.last.sender_id].display_name + ': ' : '')) + c.last.body : 'ابدأ المحادثة')),
+        el('small', gActiveCount(c.id) ? { style: 'color:var(--grn)' } : {}, gActiveCount(c.id) ? `📞 مكالمة شغالة (${gActiveCount(c.id)})` : c.last ? (c.last.sender_id === me.id ? 'أنت: ' : (c.is_group && profiles[c.last.sender_id] ? profiles[c.last.sender_id].display_name + ': ' : '')) + previewText(c.last) : 'ابدأ المحادثة')),
       c.last ? el('span', { class: 't' }, fmtTime(c.last.created_at)) : null);
     list.append(row);
   });
@@ -202,9 +237,8 @@ function toggleSel(id) { selected.has(id) ? selected.delete(id) : selected.add(i
 async function bulkMute(v) {
   if (!selected.size) return toast('حدد جروب الأول');
   const ids = [...selected];
-  const { error } = await sb.from('members').update({ muted: v }).eq('user_id', me.id).in('conversation_id', ids);
-  if (error) return toast('حصل خطأ');
-  selectMode = false; selected.clear(); await loadConvs(); renderSide(); toast(v ? 'تم الكتم' : 'تم إلغاء الكتم');
+  if (v) { muteSheet(ids, false); return; }
+  if (await setMute(ids, null)) { selectMode = false; selected.clear(); renderSide(); }
 }
 async function bulkDelete() {
   if (!selected.size) return toast('حدد جروب الأول');
@@ -238,14 +272,19 @@ function renderMain() {
       el('div', { class: 'mid', id: 'hmid', style: c.is_group ? 'cursor:pointer' : '', onclick: () => c.is_group && membersSheet(c) }, el('b', {}, convName(c)), el('small', { id: 'hsub' }, headSub(c))),
       !c.is_group ? [el('button', { class: 'ib', title: 'مكالمة صوت', onclick: () => startCall(o, false) }, '📞'), el('button', { class: 'ib', title: 'مكالمة فيديو', onclick: () => startCall(o, true) }, '📹')]
         : [el('button', { class: 'ib', title: 'مكالمة جروب صوت', onclick: () => joinGroupCall(c, false, !gActiveCount(c.id)) }, '📞'), el('button', { class: 'ib', title: 'مكالمة جروب فيديو', onclick: () => joinGroupCall(c, true, !gActiveCount(c.id)) }, '📹')],
-      el('button', { class: 'ib', title: isMuted(c) ? 'إلغاء الكتم' : 'كتم', onclick: async () => { await sb.from('members').update({ muted: !isMuted(c) }).eq('user_id', me.id).eq('conversation_id', c.id); await loadConvs(); renderSide(); renderMain(); } }, isMuted(c) ? '🔕' : '🔔')),
+      el('button', { class: 'ib', title: 'كتم', onclick: () => muteSheet([c.id], isMuted(c)) }, isMuted(c) ? '🔕' : '🔔')),
     el('div', { id: 'gbanner' }),
     box,
-    el('div', { class: 'comp' }, inp, el('button', { class: 'ib', style: 'background:var(--p)', onclick: send }, '➤')));
+    el('div', { class: 'comp' },
+      el('input', { type: 'file', id: 'fpick', class: 'hidden', multiple: true, onchange: async e => { for (const f of [...e.target.files]) await sendFile(c, f); e.target.value = ''; } }),
+      el('input', { type: 'file', id: 'cpick', class: 'hidden', accept: 'image/*,video/*', capture: 'environment', onchange: async e => { for (const f of [...e.target.files]) await sendFile(c, f); e.target.value = ''; } }),
+      el('button', { class: 'ib', title: 'ملف', onclick: () => document.getElementById('fpick').click() }, '📎'),
+      el('button', { class: 'ib', title: 'كاميرا', onclick: () => document.getElementById('cpick').click() }, '📷'),
+      inp, el('button', { class: 'ib', style: 'background:var(--p)', onclick: send }, '➤')));
   loadMessages(c.id); drawBanner();
 }
 async function loadMessages(cid) {
-  const { data } = await sb.from('messages').select('id,sender_id,body,created_at').eq('conversation_id', cid).order('created_at', { ascending: false }).limit(150);
+  const { data } = await sb.from('messages').select('id,sender_id,body,created_at,kind,file_path,file_name,file_size,mime').eq('conversation_id', cid).order('created_at', { ascending: false }).limit(150);
   if (cid !== activeId) return;
   const box = document.getElementById('msgs'); if (!box) return;
   const arr = (data || []).reverse();
@@ -253,11 +292,61 @@ async function loadMessages(cid) {
   box.replaceChildren(...arr.map(m => msgNode(m, conv(cid))));
   box.scrollTop = box.scrollHeight;
 }
+function previewText(m) { return m.file_path ? ({ image: '📷 صورة', video: '🎬 فيديو' }[m.kind] || '📎 ' + (m.file_name || 'ملف')) : m.body; }
+const urlCache = new Map();
+async function signed(path, dl) {
+  const key = path + (dl ? '|d' : ''); const c = urlCache.get(key); if (c && c.exp > Date.now()) return c.url;
+  const { data, error } = await sb.storage.from('attachments').createSignedUrl(path, 3600, dl ? { download: dl } : undefined);
+  if (error) throw error; urlCache.set(key, { url: data.signedUrl, exp: Date.now() + 3300000 }); return data.signedUrl;
+}
+function viewer(src) {
+  const v = el('div', { class: 'viewer', onclick: () => v.remove() }, el('img', { src, alt: '' }), el('button', { class: 'ib', style: 'position:absolute;top:16px;inset-inline-start:16px' }, '✕'));
+  document.body.append(v);
+}
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function attachNode(m) {
+  const box = el('div', { class: 'att' });
+  const fail = () => box.replaceChildren('⚠️ الملف مش متاح');
+  if (m.kind === 'image') {
+    const img = el('img', { class: 'aimg', alt: '' });
+    img.onload = () => { const b = document.getElementById('msgs'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 500) b.scrollTop = b.scrollHeight; };
+    signed(m.file_path).then(u => { img.src = u; }).catch(fail); img.onclick = () => img.src && viewer(img.src); box.append(img);
+  } else if (m.kind === 'video') {
+    const v = el('video', { class: 'avid', controls: true, preload: 'metadata', playsinline: true });
+    signed(m.file_path).then(u => { v.src = u; }).catch(fail); box.append(v);
+  } else {
+    box.append(el('button', { class: 'afile', onclick: async () => { try { const u = await signed(m.file_path, m.file_name || 'file'); const a = document.createElement('a'); a.href = u; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); } catch (_) { toast('الملف مش متاح'); } } },
+      el('span', { class: 'fi' }, '📄'), el('span', { class: 'fn' }, m.file_name || 'ملف', el('small', {}, m.file_size ? fmtSize(m.file_size) : ''))));
+  }
+  return box;
+}
 function msgNode(m, c) {
   const mine = m.sender_id === me.id, p = profiles[m.sender_id];
-  return el('div', { class: 'm' + (mine ? ' me' : ''), 'data-id': m.id },
+  return el('div', { class: 'm' + (mine ? ' me' : '') + (m.file_path ? ' media' : ''), 'data-id': m.id },
     !mine && c && c.is_group ? el('div', { class: 'who', style: `color:${safeColor(p && p.color)}` }, p ? p.display_name : '') : null,
-    m.body, el('time', {}, fmtTime(m.created_at)));
+    m.file_path ? attachNode(m) : m.body,
+    m.file_path && m.body && m.body !== m.file_name ? el('div', {}, m.body) : null,
+    el('time', {}, fmtTime(m.created_at)));
+}
+async function compressImage(file) {
+  const bmp = await createImageBitmap(file); const r = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82)); return b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+}
+async function sendFile(c, file) {
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) return toast('الملف أكبر من 25 ميجا');
+  let f = file, kind = /^image\/(jpeg|png|webp|gif)$/.test(file.type) ? 'image' : /^video\//.test(file.type) ? 'video' : 'file';
+  if (kind === 'image' && file.type !== 'image/gif' && file.size > 1.5 * 1048576) { try { f = await compressImage(file); } catch (_) {} }
+  const ext = ((f.name || '').match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
+  const path = `${c.id}/${crypto.randomUUID()}${ext}`;
+  const box = document.getElementById('msgs');
+  const pend = el('div', { class: 'm me pend' }, '⏳ جاري رفع ' + (file.name || 'الملف') + '...');
+  if (box) { box.append(pend); box.scrollTop = box.scrollHeight; }
+  const { error } = await sb.storage.from('attachments').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+  if (error) { pend.remove(); return toast('الرفع فشل. اتأكد إنك شغّلت supabase-update-v4.sql'); }
+  const { error: e2 } = await sb.from('messages').insert({ conversation_id: c.id, body: (file.name || 'ملف').slice(0, 200), kind, file_path: path, file_name: (file.name || 'ملف').slice(0, 200), file_size: f.size, mime: (f.type || '').slice(0, 100) });
+  pend.remove(); if (e2) toast('الملف اترفع بس الرسالة ما اتبعتتش');
 }
 
 function headSub(c) {
@@ -391,6 +480,7 @@ function callUI(state) {
   else {
     if (state === 'connected') {
       acts.append(el('button', { class: 'ib', onclick: e => { const t = c.local.getAudioTracks()[0]; if (t) { t.enabled = !t.enabled; e.target.textContent = t.enabled ? '🎤' : '🔇'; } } }, '🎤'));
+      if (c.video) acts.append(el('button', { class: 'ib', title: 'قلب الكاميرا', onclick: flipCam }, '🔄'));
       if (c.video) acts.append(el('button', { class: 'ib', onclick: e => { const t = c.local.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; e.target.textContent = t.enabled ? '📷' : '🚫'; } } }, '📷'));
     }
     acts.append(el('button', { class: 'ib red', onclick: () => endCall(true, 'hangup') }, '✖'));
@@ -398,9 +488,18 @@ function callUI(state) {
   n.append(acts); document.body.append(n);
   if (state === 'connected') { c.t0 = c.t0 || Date.now(); clearInterval(c.tick); c.tick = setInterval(() => { const s = Math.floor((Date.now() - c.t0) / 1000), t = document.getElementById('ctimer'); if (t) t.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000); }
 }
+async function flipCam() {
+  const c = call; if (!c || !c.pc) return; const cur = c.local.getVideoTracks()[0]; if (!cur) return;
+  const mode = (cur.getSettings().facingMode === 'environment') ? 'user' : 'environment';
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: mode } } }); const nt = st.getVideoTracks()[0];
+    const sender = c.pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (sender) await sender.replaceTrack(nt);
+    c.local.removeTrack(cur); cur.stop(); c.local.addTrack(nt); const lv = document.getElementById('lv'); if (lv) lv.srcObject = c.local;
+  } catch (_) { toast('مش قادر أقلب الكاميرا'); }
+}
 function setCallState(t) { const s = document.getElementById('cstate'); if (s) s.textContent = t; }
 async function getMedia(video) {
-  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user', width: { ideal: 640 } } : false }); }
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: video ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } : false }); }
   catch (_) { toast('لازم تسمح بالميكروفون' + (video ? ' والكاميرا' : '')); return null; }
 }
 async function startCall(peer, video) {
@@ -436,11 +535,11 @@ async function onSignal(p) {
   const c = call; if (!c || !p || p.from !== c.peer.id) return;   // only accept signals from the expected peer
   if (p.t === 'accepted' && c.caller) {
     stopRing(); setCallState('بيتصل...'); const pc = makePC();
-    const o = await pc.createOffer(); await pc.setLocalDescription(o); sig({ t: 'offer', d: pc.localDescription.toJSON() });
+    const o = await pc.createOffer(); await pc.setLocalDescription(tune(o)); sig({ t: 'offer', d: pc.localDescription.toJSON() });
   } else if (p.t === 'offer' && !c.caller) {
     const pc = c.pc || makePC(); await pc.setRemoteDescription(p.d);
     for (const x of c.pending) await pc.addIceCandidate(x).catch(() => {}); c.pending = [];
-    const a = await pc.createAnswer(); await pc.setLocalDescription(a); sig({ t: 'answer', d: pc.localDescription.toJSON() });
+    const a = await pc.createAnswer(); await pc.setLocalDescription(tune(a)); sig({ t: 'answer', d: pc.localDescription.toJSON() });
   } else if (p.t === 'answer' && c.caller && c.pc) {
     await c.pc.setRemoteDescription(p.d);
     for (const x of c.pending) await c.pc.addIceCandidate(x).catch(() => {}); c.pending = [];
@@ -471,6 +570,8 @@ async function onInvite(p) {
   if (p.from === me.id) return;
   if (call) { sendOnce('call:' + p.callId, { t: 'busy', from: me.id }); return; }
   await loadProfiles([p.from]); const peer = profiles[p.from]; if (!peer) return;
+  const dm = convs.find(x => !x.is_group && x.members.some(m => m.user_id === p.from));
+  if (dm && isMuted(dm)) { toast('مكالمة فايتة من ' + peer.display_name + ' (المحادثة مكتومة)'); return; }
   call = { id: p.callId, peer, video: !!p.video, caller: false, remote: new MediaStream(), pending: [] };
   callUI('incoming'); startRing(true);
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(peer.display_name + ' بيرن عليك', { body: p.video ? 'مكالمة فيديو' : 'مكالمة صوت', tag: 'call' }); } catch (_) {} }
@@ -518,7 +619,7 @@ function gPeer(uid) {
   return p;
 }
 function dropPeer(uid) { if (!gcall) return; const p = gcall.peers.get(uid); if (p) { try { p.pc.close(); } catch (_) {} gcall.peers.delete(uid); } gcallUI(); }
-async function gOffer(uid) { const p = gPeer(uid); const o = await p.pc.createOffer(); await p.pc.setLocalDescription(o); gsig(uid, { t: 'offer', d: p.pc.localDescription.toJSON() }); }
+async function gOffer(uid) { const p = gPeer(uid); const o = await p.pc.createOffer(); await p.pc.setLocalDescription(tune(o)); gsig(uid, { t: 'offer', d: p.pc.localDescription.toJSON() }); }
 async function onGSignal(cid, p) {
   if (!gcall || gcall.cid !== cid || !p || p.to !== me.id) return;
   const c = conv(cid); if (!c || !c.members.some(m => m.user_id === p.from)) return;
@@ -526,7 +627,7 @@ async function onGSignal(cid, p) {
     if (p.t === 'offer') {
       const peer = gPeer(p.from); await peer.pc.setRemoteDescription(p.d);
       for (const x of peer.q) await peer.pc.addIceCandidate(x).catch(() => {}); peer.q = [];
-      const a = await peer.pc.createAnswer(); await peer.pc.setLocalDescription(a); gsig(p.from, { t: 'answer', d: peer.pc.localDescription.toJSON() });
+      const a = await peer.pc.createAnswer(); await peer.pc.setLocalDescription(tune(a)); gsig(p.from, { t: 'answer', d: peer.pc.localDescription.toJSON() });
     } else if (p.t === 'answer') {
       const peer = gcall.peers.get(p.from); if (!peer) return; await peer.pc.setRemoteDescription(p.d);
       for (const x of peer.q) await peer.pc.addIceCandidate(x).catch(() => {}); peer.q = [];
@@ -619,13 +720,13 @@ function subscribeAll() {
       }
       if (m.sender_id !== me.id && !isMuted(c)) {
         pingSound();
-        if (document.hidden) { document.title = '● ' + convName(c); if ('Notification' in window && Notification.permission === 'granted') try { new Notification(convName(c), { body: m.body.slice(0, 80), tag: c.id }); } catch (_) {} }
+        if (document.hidden) { document.title = '● ' + convName(c); if ('Notification' in window && Notification.permission === 'granted') try { new Notification(convName(c), { body: previewText(m).slice(0, 80), tag: c.id }); } catch (_) {} }
       }
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'members', filter: 'user_id=eq.' + me.id }, async () => { await loadConvs(); renderSide(); })
     .subscribe();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'لمّة'; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = NAME; });
 
 // ---------- last seen ----------
 let seenTimer = null;
@@ -643,7 +744,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 function installRow() {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (standalone) return null;
-  if (installEvt) return el('button', { class: 'btn', onclick: async () => { installEvt.prompt(); installEvt = null; } }, '⬇️ ثبّت لمّة على الجهاز');
+  if (installEvt) return el('button', { class: 'btn', onclick: async () => { installEvt.prompt(); installEvt = null; } }, '⬇️ ثبّت ' + NAME + ' على الجهاز');
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return el('div', { class: 'hint' }, ios ? 'للتثبيت على الآيفون: افتح الموقع في Safari، اضغط زرار المشاركة، وبعدين "إضافة إلى الشاشة الرئيسية".' : 'للتثبيت: من قايمة المتصفح (⋮) اختار "تثبيت التطبيق" أو "Install app".');
 }
