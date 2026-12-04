@@ -109,7 +109,17 @@ function authView() {
       btn.disabled = false;
       if (r.error) {
         const m = r.error.message || '';
-        err.textContent = /already/i.test(m) ? 'الاسم ده مستخدم، جرب اسم تاني' : /invalid login/i.test(m) ? 'الاسم أو كلمة المرور غلط' : /rate|too many/i.test(m) ? 'محاولات كتير، استنى شوية' : 'حصل خطأ، جرب تاني';
+        const raw = m.slice(0, 120);
+        err.textContent = /already|registered|exists/i.test(m) ? 'الاسم ده مستخدم، جرب اسم تاني'
+          : /invalid login|invalid credentials/i.test(m) ? 'الاسم أو كلمة المرور غلط'
+          : /rate|too many|seconds/i.test(m) ? 'محاولات كتير، استنى شوية وجرب'
+          : /email.*(invalid|not valid)|invalid.*email|confirm/i.test(m) ? 'مشكلة في إعداد Supabase: قفل Confirm email (Authentication > Sign In / Providers > Email) وجرب تاني. [' + raw + ']'
+          : /database error|saving new user/i.test(m) ? 'قاعدة البيانات مش جاهزة: شغّل ملف supabase.sql كله في SQL Editor وجرب تاني. [' + raw + ']'
+          : /api key|apikey|jwt|invalid key/i.test(m) ? 'مفتاح Supabase في config.js غلط. انسخ anon public key من Project Settings > API. [' + raw + ']'
+          : /signups? (are )?(not allowed|disabled)|disabled/i.test(m) ? 'التسجيل مقفول في Supabase (Allow new users to sign up لازم يكون شغال). [' + raw + ']'
+          : /password/i.test(m) ? 'كلمة المرور مرفوضة: ' + raw
+          : /fetch|network|failed to/i.test(m) ? 'مفيش اتصال بـ Supabase. اتأكد من SUPABASE_URL في config.js والنت. [' + raw + ']'
+          : 'حصل خطأ: ' + raw;
         return;
       }
       if (mode === 'signup' && !r.data.session) err.textContent = 'التسجيل تم بس لازم توقف Confirm email في إعدادات Supabase';
@@ -642,7 +652,7 @@ function installRow() {
 async function start(session) {
   if (!session) { me = null; $app.replaceChildren(authView()); return; }
   const { data } = await sb.from('profiles').select('id,username,display_name,color,avatar,last_seen').eq('id', session.user.id).single();
-  if (!data) { toast('مشكلة في الحساب'); await sb.auth.signOut(); return; }
+  if (!data) { toast('الحساب اتعمل بس البروفايل ناقص: شغّل supabase.sql'); await sb.auth.signOut(); return; }
   me = data; profiles[me.id] = me; activeId = null;
   await loadConvs(); shell(); subscribeAll(); syncGroupChannels(); startHeartbeat(); refreshSeen();
   if ('Notification' in window && Notification.permission === 'default') {
